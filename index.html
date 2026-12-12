@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Mizaç ilmine göre doğuştan gelen mizacını ve baskın gelen hıltı belirleyen test. Cevapların uzmana iletilir.">
+  <title>Mizaç Testi · FDRVerse</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/fonts.css">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/site.css">
+  <script src="assets/tema.js"></script>
+</head>
+<body>
+  <header class="bar">
+    <div class="marka">
+      <svg class="isaret" viewBox="0 0 16 16" aria-hidden="true">
+        <path d="M8 8H1a7 7 0 0 1 7-7z" fill="#B2413A"/><path d="M8 8V1a7 7 0 0 1 7 7z" fill="#C2841A"/>
+        <path d="M8 8h7a7 7 0 0 1-7 7z" fill="#5F5A3A"/><path d="M8 8v7a7 7 0 0 1-7-7z" fill="#3A7496"/>
+      </svg>
+      <span>FDRVerse <b>Mizaç</b></span>
+    </div>
+    <div class="bar-sag">
+      <span id="adim" class="adim" aria-live="polite"></span>
+      <button id="tema" class="ikon-btn" type="button" aria-label="Temayı değiştir" title="Açık / koyu tema">
+        <svg class="gunes" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="ay" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.985 12.486a9 9 0 1 1-9.473-9.472c.405-.022.617.46.402.803a6 6 0 0 0 8.268 8.268c.344-.215.825-.004.803.401"/></svg>
+      </button>
+      <button id="geri" class="ikon-btn" type="button" aria-label="Önceki soru" title="Önceki soru" hidden>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
+    </div>
+  </header>
+  <div class="ilerleme" aria-hidden="true"><div id="iz" class="iz"></div></div>
+  <main id="sahne"></main>
+
+  <dialog id="kvkk" class="kvkk" aria-labelledby="kvkk-baslik">
+    <div class="kvkk-ust">
+      <h2 id="kvkk-baslik">KVKK Aydınlatma Metni</h2>
+      <button class="ikon-btn" type="button" data-kapat aria-label="Kapat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="kvkk-metin" id="kvkk-metin"></div>
+    <div class="kvkk-alt"><button class="btn" type="button" data-kapat>Okudum</button></div>
+  </dialog>
+
+  <script src="assets/config.js"></script>
+  <script src="assets/data.js"></script>
+  <script src="assets/scoring.js"></script>
+  <script src="assets/kvkk.js"></script>
+  <script src="assets/site.js"></script>
+</body>
+</html>
