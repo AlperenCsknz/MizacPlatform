@@ -374,7 +374,7 @@ function tesekkur() {
     </div>`).then((el) => {
     el.querySelector('#yeniden').addEventListener('click', giris);
     gonderim
-      .then(async () => { await bekle(Math.max(0, 2200 - (Date.now() - gosterildi))); onayla(el); })
+      .then(async () => { ekle('etkinlikler', { oturum, tur: 'gonderildi' }).catch(() => {}); await bekle(Math.max(0, 2200 - (Date.now() - gosterildi))); onayla(el); })
       .catch(async (h) => { console.warn(h); await bekle(Math.max(0, 900 - (Date.now() - gosterildi))); hataGoster(el); });
   });
 }

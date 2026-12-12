@@ -18,12 +18,12 @@ create table if not exists public.basvurular (
 );
 create index if not exists basvurular_created_at on public.basvurular (created_at desc);
 
--- Kişisel veri içermeyen sayaç: kaç kişi teste başladı, şu an kaç kişi test yapıyor.
+-- Kişisel veri içermeyen sayaç: başlayan, gönderen ve çıktısı alınan testler. Başvurular silinse de istatistik kalır.
 create table if not exists public.etkinlikler (
   id bigint generated always as identity primary key,
   created_at timestamptz not null default now(),
   oturum uuid not null,
-  tur text not null check (tur in ('basladi'))
+  tur text not null check (tur in ('basladi', 'gonderildi', 'cikti'))
 );
 create index if not exists etkinlikler_created_at on public.etkinlikler (created_at desc);
 
@@ -61,7 +61,9 @@ drop policy if exists "uzman siler" on public.basvurular;
 create policy "uzman siler" on public.basvurular for delete to authenticated using ((select public.uzman_mi()));
 
 drop policy if exists "site sayar" on public.etkinlikler;
-create policy "site sayar" on public.etkinlikler for insert to anon, authenticated with check (tur = 'basladi');
+create policy "site sayar" on public.etkinlikler for insert to anon with check (tur in ('basladi', 'gonderildi'));
+drop policy if exists "uzman sayar" on public.etkinlikler;
+create policy "uzman sayar" on public.etkinlikler for insert to authenticated with check ((select public.uzman_mi()));
 drop policy if exists "uzman sayaci okur" on public.etkinlikler;
 create policy "uzman sayaci okur" on public.etkinlikler for select to authenticated using ((select public.uzman_mi()));
 drop policy if exists "uzman sayaci siler" on public.etkinlikler;

@@ -15,7 +15,8 @@ Danışanların iletişim bilgilerini girip mizaç testini çözdüğü site. Ce
    ```
 4. **Authentication > Sign In / Providers**'da *Allow new users to sign up* seçeneğini kapat.
 5. **Project Settings > API**'den `Project URL` ve `anon public` anahtarını `assets/config.js`'e yaz. Aynı ikisini masaüstü uygulamasında Uzman > Bağlantı ayarlarına gir.
-6. `assets/config.js`'teki `iletisimEposta` alanına KVKK başvuruları için bir e-posta yaz.
+6. **GitHub > Settings > Pages**'de *Deploy from a branch*, `main` ve `/ (root)` seç. Site birkaç dakika içinde `https://alperencsknz.github.io/MizacPlatform/` adresinde yayına girer.
+7. `assets/config.js`'teki `iletisimEposta` alanına KVKK başvuruları için bir e-posta yaz.
 
 ## Dosyalar
 
