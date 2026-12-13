@@ -5,6 +5,10 @@ Danışanların iletişim bilgilerini girip mizaç testini çözdüğü site. Ce
 - Site: GitHub Pages (statik, derleme yok)
 - Veri: Supabase (Postgres + satır düzeyi güvenlik). Site yalnızca kayıt **ekleyebilir**; okuma ve silme yalnızca uzman hesabına açıktır.
 
+## Masaüstü uygulaması
+
+Uzman paneli `masaustu/` klasöründedir. Sürüm yayınlama ve otomatik güncelleme için `masaustu/README.md`'ye bak.
+
 ## Kurulum
 
 1. **Supabase projesi** aç (ücretsiz katman yeterli, bölge: Frankfurt).

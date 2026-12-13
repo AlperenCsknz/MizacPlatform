@@ -1,0 +1,44 @@
+{
+  "name": "fdrverse-mizac",
+  "productName": "FDRVerse Mizaç",
+  "version": "1.1.0",
+  "description": "Mizaç ilmi testi ve uzman paneli",
+  "author": "FDRVerse",
+  "main": "main.js",
+  "scripts": {
+    "test": "node test.js",
+    "start": "electron .",
+    "dist": "electron-builder --win --x64"
+  },
+  "dependencies": {
+    "electron-updater": "^6.3.9"
+  },
+  "devDependencies": {
+    "electron": "^33.4.11",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.fdrverse.mizac",
+    "productName": "FDRVerse Mizaç",
+    "copyright": "FDRVerse",
+    "files": ["main.js", "preload.js", "src/**/*", "package.json"],
+    "directories": { "output": "dist", "buildResources": "build" },
+    "win": {
+      "target": [{ "target": "nsis", "arch": ["x64"] }],
+      "icon": "build/icon.ico",
+      "artifactName": "FDRVerse-Mizac-Kurulum-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "FDRVerse Mizaç",
+      "uninstallDisplayName": "FDRVerse Mizaç",
+      "installerLanguages": ["tr_TR"],
+      "language": "1055",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [{ "provider": "github", "owner": "AlperenCsknz", "repo": "MizacPlatform", "releaseType": "release" }]
+  }
+}
