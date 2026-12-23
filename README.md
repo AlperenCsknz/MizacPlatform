@@ -29,10 +29,11 @@ Uzman paneli `masaustu/` klasöründedir. Sürüm yayınlama ve otomatik güncel
 | `index.html` | Tek sayfa: giriş, bilgiler, sorular, teşekkür |
 | `assets/site.js` | Akış, form doğrulama, gönderim, animasyonlar |
 | `assets/data.js`, `assets/scoring.js` | Sorular ve mizaç algoritması (masaüstü uygulamasıyla aynı) |
-| `assets/kvkk.js` | KVKK aydınlatma metni |
+| `assets/hastalik.js` | Hastalık sorusu (masaüstü uygulamasıyla aynı) |
+| `assets/kvkk.js` | KVKK aydınlatma metni ve açık rıza metni |
 | `assets/onay.mp3` | Gönderildi sesi (Kenney Interface Sounds, CC0) |
 | `supabase/schema.sql` | Tablolar ve erişim kuralları |
 
 ## Veri saklama
 
-Başvurular uzman panelinden silinir. Panel, 3 günü dolan başvuruları ayrıca işaretler ve toplu silme sunar.
+Başvurular kendiliğinden silinmez. Danışan e-postayla silinmesini istediğinde uzman, başvuruyu panelden siler.

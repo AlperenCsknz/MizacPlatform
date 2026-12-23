@@ -179,7 +179,21 @@ h2 { font-size: 30px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01
 .secenek.secili kbd { background: var(--c); border-color: var(--c); color: var(--bg); }
 .secenek.secili .tik { transition: stroke-dashoffset 320ms var(--e) 60ms; stroke-dashoffset: 0; }
 .secenekler.kilitli .secenek:not(.secili) { opacity: 0.5; transition: opacity var(--orta) var(--e); }
-.alt-ipucu { margin-top: 20px; font-size: 13px; color: var(--metin-3); display: flex; gap: 6px; align-items: center; }
+/* Soru altı: geri düğmesi ve hastalık sorusu */
+.soru-alt { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 20px; }
+.btn.geri-btn { height: 44px; padding: 0 18px 0 12px; gap: 6px; font-size: 14px; }
+.geri-btn svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.hastalik-baslik { font-size: 15px; font-weight: 600; margin-top: 20px; }
+.hastalik-baslik span { font-size: 13px; font-weight: 400; color: var(--metin-3); margin-left: 6px; }
+.secenekler.hastaliklar { grid-template-columns: 1fr 1fr; margin-top: 10px; }
+.hastaliklar .secenek { min-height: 48px; padding: 8px 16px; font-size: 15px; }
+.diger-alan { margin-top: 12px; }
+.diger-alan label { display: block; font-size: 14px; font-weight: 500; margin-bottom: 6px; }
+.diger-alan input { width: 100%; height: 48px; padding: 0 16px; font: inherit; font-size: 16px; color: var(--metin); background: var(--yuzey); border: 1px solid var(--cizgi-2); border-radius: 12px; user-select: text; }
+.soru-hata { font-size: 13px; color: var(--m-d); margin-top: 10px; }
+.soru-hata:empty { display: none; }
+@media (max-width: 480px) { .secenekler.hastaliklar { grid-template-columns: 1fr; } }
+.alt-ipucu { font-size: 13px; color: var(--metin-3); display: flex; gap: 6px; align-items: center; }
 
 /* Sonuç */
 .sonuc { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 56px; max-width: 1080px; width: 100%; align-items: start; }

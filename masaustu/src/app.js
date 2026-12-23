@@ -6,6 +6,7 @@ const E = 'cubic-bezier(0.2, 0.8, 0.2, 1)';
 const azHareket = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let cevaplar = null; // null: giriş ekranı
+let hastalik = null; // { k: [...], diger } — hastalik.js; null: henüz sorulmadı
 let kilit = false;
 
 const TIK = '<svg class="tik" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
@@ -86,7 +87,7 @@ function gecmis() {
   return cevaplar.map((c, i) => ({ adim: akis(cevaplar.slice(0, i)).sonraki, c }));
 }
 function cubukGuncelle(sonraki) {
-  geriBtn.hidden = !cevaplar || cevaplar.length === 0;
+  geriBtn.hidden = !cevaplar;
   if (!cevaplar) { adimEl.textContent = ''; izEl.innerHTML = ''; izEl.style.width = '0'; return; }
   const g = gecmis();
   const renkli = g.filter((x) => x.adim.t === 'ana' || x.adim.t === 'ek');
@@ -107,7 +108,7 @@ function cubukGuncelle(sonraki) {
 
 // ---------- Ekranlar ----------
 function giris() {
-  cevaplar = null;
+  cevaplar = null; hastalik = null;
   cubukGuncelle(null);
   degistir(`
     <div class="giris">
@@ -125,7 +126,21 @@ function giris() {
     </div>`).then((el) => el.querySelector('#basla').addEventListener('click', basla));
 }
 
-function basla() { if (cevaplar) return; cevaplar = []; ilerle(1); }
+function basla() { if (cevaplar) return; cevaplar = []; hastalikSor(1); }
+
+// Testin ilk sorusu. Cevap puana katılmaz, sonuçta uzmanın o hastalık için yazdığı öneriyi getirir.
+function hastalikSor(yon) {
+  const onceki = hastalik;
+  hastalik = null;
+  cubukGuncelle(null);
+  geriBtn.hidden = false;
+  adimEl.textContent = 'Başlarken';
+  kilit = true;
+  degistir(hastalikHtml(onceki), yon).then((el) => {
+    kilit = false;
+    hastalikBagla(el, { geri, bitti: async (s) => { kilit = true; await bekle(azHareket ? 0 : 320); hastalik = s; ilerle(1); } });
+  });
+}
 
 function soruHtml(a) {
   if (a.t === 'yas') {
@@ -161,11 +176,15 @@ function ilerle(yon) {
             <kbd>${i + 1}</kbd><span>${esc(s)}</span>${TIK}
           </button>`).join('')}
       </div>
-      <p class="alt-ipucu" data-sira><kbd>1</kbd>–<kbd>${v.secenekler.length}</kbd> ile seç${cevaplar.length ? ', <kbd>Backspace</kbd> ile geri dön' : ''}</p>
+      <div class="soru-alt" data-sira>
+        ${GERI_BTN}
+        <p class="alt-ipucu"><kbd>1</kbd>–<kbd>${v.secenekler.length}</kbd> ile seç, <kbd>Backspace</kbd> ile geri dön</p>
+      </div>
     </div>`;
   kilit = true;
   degistir(html, yon).then((el) => {
     kilit = false;
+    el.querySelector('[data-geri]').addEventListener('click', geri);
     el.querySelectorAll('.secenek').forEach((b) => b.addEventListener('click', () => sec(+b.dataset.i)));
   });
 }
@@ -184,7 +203,9 @@ async function sec(i) {
 }
 
 function geri() {
-  if (kilit || !cevaplar || !cevaplar.length) return;
+  if (kilit || !cevaplar) return;
+  if (!hastalik) return giris();
+  if (!cevaplar.length) return hastalikSor(-1);
   cevaplar.pop();
   ilerle(-1);
 }
@@ -317,6 +338,14 @@ function galebeBlok(r) {
     <p>Dengeleme sadece galebeye yapılır; cibillî mizaç değiştirilmez. Galebe planı aşağıda.</p>
   </div>`;
 }
+// Danışanın hastalığı ve uzmanın Katalog'da o hastalık için yazdığı öneri (hastalikOneri: uzman.js).
+const hastalikBlok = () => {
+  const adlar = hastalikAdlari(hastalik);
+  return adlar.length ? `<div class="blok" data-sira><h3>Belirttiğin hastalık</h3>${adlar.map((ad) => {
+    const oneri = hastalikOneri(ad);
+    return `<p><b>${esc(ad)}</b>${oneri ? `: ${esc(oneri)}` : ''}</p>`;
+  }).join('')}</div>` : '';
+};
 const yasBlok = (r) => `<div class="blok" data-sira>
     <h3><span class="nokta" style="background:${renk(r.yas)}"></span>Yaş dönemin</h3>
     <p>Yaş dönemin ${MIZAC[r.yas].hilt.toLowerCase()} hıltına meyleder (Gholizadeh & Bayrami). Bu, mizacının değil yaşının etkisidir.</p>
@@ -355,6 +384,7 @@ function sonucGoster() {
         ${ikili(m)}
         ${galebeBlok(r)}
         ${yasBlok(r)}
+        ${hastalikBlok()}
 
         <h2 class="bolum-baslik" data-sira>Dengeleme planı</h2>
         <p class="bolum-alt" data-sira>Cibillî mizaç korunur, galebe zıddıyla dengelenir. İki durumu sekmelerle karşılaştırabilirsin.</p>
@@ -405,6 +435,7 @@ function raporDoldur(r) {
     <div class="cubuklar">${cubuklar(r)}</div>
     ${ikili(m)}
     <div class="ikili">${galebeBlok(r)}${yasBlok(r)}</div>
+    ${hastalikBlok()}
     <h2 class="r-baslik">Dengeleme planı</h2>
     <p class="bolum-alt">Cibillî mizaç benzeriyle korunur, galebe zıddıyla dengelenir.</p>
     ${planlar(r).map((p) => plan(p.k, p.tur)).join('')}
@@ -438,6 +469,7 @@ document.addEventListener('keydown', (e) => {
   if (document.body.dataset.mod === 'uzman') return;
   if (e.target.closest && e.target.closest('.sekmeler')) return;
   if (!cevaplar) { if (e.key === 'Enter' && !(e.target.closest('button') && e.target.id !== 'basla')) basla(); return; }
+  if (e.target.closest && e.target.closest('input')) return;
   if (e.key === 'Backspace' || e.key === 'ArrowLeft') { e.preventDefault(); geri(); return; }
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= 4) sec(n - 1);

@@ -7,7 +7,6 @@ const UZ = {
 const oku = (k, v) => { try { const x = JSON.parse(localStorage.getItem(k)); return x ?? v; } catch (_) { return v; } };
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (_) { /* depolama dolu */ } };
 const GUN = 864e5;
-const SAKLAMA = 3 * GUN;
 
 const uz = {
   // MizacPlatform Supabase projesi; Bağlantı ayarlarından değiştirilebilir. anon anahtarı herkese açık olabilir, veriyi RLS korur.
@@ -208,11 +207,6 @@ function gunluk() {
   return gunler;
 }
 
-const sure = (ms) => {
-  if (ms <= 0) return 'Süresi doldu';
-  const s = Math.floor(ms / 36e5);
-  return s >= 24 ? `${Math.floor(s / 24)} gün ${s % 24} sa` : `${s} sa ${Math.floor((ms % 36e5) / 6e4)} dk`;
-};
 const tarihYaz = (t) => new Date(t).toLocaleString('tr-TR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const DURUM = { yeni: 'Yeni', incelendi: 'İncelendi', cikti: 'Çıktı alındı' };
 
@@ -225,7 +219,6 @@ async function pano() {
     <div class="uz-sayfa">
       ${uzNav('pano')}
       <div id="uz-istat" data-sira>${istatistikHtml()}</div>
-      <div id="uz-sure" data-sira>${sureliHtml()}</div>
       <section class="uz-kutu" data-sira>
         <div class="uz-kutu-ust">
           <h3>Başvurular</h3>
@@ -246,7 +239,6 @@ async function pano() {
     el.addEventListener('click', (e) => {
       const satir = e.target.closest('[data-basvuru]');
       if (satir) detay(satir.dataset.basvuru);
-      if (e.target.closest('#uz-toplu-sil')) topluSil();
     });
     el.addEventListener('keydown', (e) => {
       const satir = e.target.closest('[data-basvuru]');
@@ -261,7 +253,6 @@ async function sessizYenile(el, btn) {
   try {
     await veriGetir();
     el.querySelector('#uz-istat').innerHTML = istatistikHtml();
-    el.querySelector('#uz-sure').innerHTML = sureliHtml();
     el.querySelector('#uz-tablo').innerHTML = tabloHtml(el.querySelector('#uz-ara').value);
   } catch (h) { if (btn) bildirim(h.message); }
 }
@@ -296,21 +287,14 @@ function istatistikHtml() {
       ${svg}
     </section>`;
 }
-function sureliHtml() {
-  const dolan = uz.basvurular.filter((x) => Date.now() - new Date(x.created_at) >= SAKLAMA);
-  if (!dolan.length) return '';
-  return `<div class="uz-uyari"><span><b>${dolan.length} başvurunun</b> 3 günlük saklama süresi doldu. KVKK metninde verdiğin söz gereği silinmeli.</span>
-    <button type="button" class="btn kucuk tehlike" id="uz-toplu-sil">${IKON.cop}Süresi dolanları sil</button></div>`;
-}
 function tabloHtml(ara) {
   const q = ara.trim().toLocaleLowerCase('tr-TR');
   const liste = uz.basvurular.filter((x) => !q || `${x.ad_soyad} ${x.sehir} ${x.eposta}`.toLocaleLowerCase('tr-TR').includes(q));
   if (!uz.basvurular.length) return '<div class="uz-bos"><h4>Henüz başvuru yok</h4><p>Danışanlar siteden testi gönderdiğinde burada görünür. Sayfa 30 saniyede bir kendini yeniler.</p></div>';
   if (!liste.length) return `<div class="uz-bos"><h4>“${esc(ara)}” ile eşleşen başvuru yok</h4><p>Ad, şehir ya da e-posta ile ara.</p></div>`;
   return `<table class="uz-tablo">
-    <thead><tr><th>Danışan</th><th>Şehir</th><th class="sag">Yaş</th><th>Mizaç</th><th>Galebe</th><th>Geldiği</th><th>Durum</th><th class="sag">Silinmesine</th></tr></thead>
+    <thead><tr><th>Danışan</th><th>Şehir</th><th class="sag">Yaş</th><th>Mizaç</th><th>Galebe</th><th>Hastalık</th><th>Geldiği</th><th>Durum</th></tr></thead>
     <tbody>${liste.map((x) => {
-      const kalan = SAKLAMA - (Date.now() - new Date(x.created_at));
       const m = x.r ? MIZAC[x.r.ilk] : null;
       return `<tr data-basvuru="${x.id}" tabindex="0">
         <td><b>${esc(x.ad_soyad)}</b><span class="uz-soluk">${esc(x.eposta)}</span></td>
@@ -318,9 +302,9 @@ function tabloHtml(ara) {
         <td class="sag sayi">${x.yas}</td>
         <td>${m ? `<span class="uz-mizac"><i style="background:${renk(x.r.ilk)}"></i>${m.ad}</span>` : '—'}</td>
         <td>${x.r?.galebe ? `<span class="uz-mizac"><i style="background:${renk(x.r.galebe)}"></i>${MIZAC[x.r.galebe].hilt}</span>` : '<span class="uz-soluk">Yok</span>'}</td>
+        <td>${esc(hastalikAdlari(x.hastalik).join('; ')) || `<span class="uz-soluk">${x.hastalik ? 'Yok' : 'Sorulmadı'}</span>`}</td>
         <td class="sayi">${tarihYaz(x.created_at)}</td>
         <td><span class="uz-durum" data-d="${x.durum}">${DURUM[x.durum] || x.durum}</span></td>
-        <td class="sag sayi ${kalan <= 0 ? 'uz-gecti' : ''}">${sure(kalan)}</td>
       </tr>`;
     }).join('')}</tbody></table>`;
 }
@@ -351,20 +335,6 @@ function onayIste({ baslik, metin, eylem }) {
     d.addEventListener('cancel', (e) => { e.preventDefault(); bitir(false); });
   });
 }
-async function topluSil() {
-  const dolan = uz.basvurular.filter((x) => Date.now() - new Date(x.created_at) >= SAKLAMA);
-  if (!dolan.length) return;
-  const ok = await onayIste({ baslik: `${dolan.length} başvuruyu sil`, metin: 'Süresi dolan başvurular ve bu bilgisayardaki planları kalıcı olarak silinir. Bu işlem geri alınamaz.', eylem: `${dolan.length} başvuruyu sil` });
-  if (!ok) return;
-  try {
-    const sinir = new Date(Date.now() - SAKLAMA).toISOString();
-    await api(`basvurular?created_at=lte.${sinir}`, { method: 'DELETE' });
-    dolan.forEach((x) => localStorage.removeItem(UZ.plan(x.id)));
-    bildirim(`${dolan.length} başvuru silindi`);
-    pano();
-  } catch (h) { bildirim(`Silinemedi: ${h.message}`); }
-}
-
 // ---------- Plan ----------
 function varsayilanPlan(b) {
   const r = b.r;
@@ -374,6 +344,7 @@ function varsayilanPlan(b) {
   const kopya = (x) => JSON.parse(JSON.stringify(x));
   return {
     degerlendirme: `${m.portre}${r.galebe ? ` Son dönemde ${h.hilt.toLowerCase()} galebesi görülüyor; dengeleme buna göre planlandı.` : ' Belirgin bir galebe görülmüyor; plan mizacı korumaya yöneliktir.'}`,
+    hastaliklar: hastalikSatirlari(b),
     ilke: h[tur].ilke,
     ye: [...h[tur].faydali],
     kacin: [...(tur === 'galebe' ? h.galebe.kacin : h.cibilli.olculu)],
@@ -388,6 +359,9 @@ function varsayilanPlan(b) {
     not: ''
   };
 }
+// Danışanın her hastalığı bir satır; öneri Katalog'da yazılıysa dolu gelir, uzman bu danışan için değiştirebilir.
+const hastalikOneri = (ad) => katalog().hastalik.find((x) => x.ad.trim().toLocaleLowerCase('tr-TR') === ad.trim().toLocaleLowerCase('tr-TR'))?.kullanim || '';
+const hastalikSatirlari = (b) => hastalikAdlari(b.hastalik).map((ad) => ({ ad, kullanim: hastalikOneri(ad) }));
 const yolAl = (o, yol) => yol.split('.').reduce((a, k) => a?.[k], o);
 function yolYaz(o, yol, deger) {
   const p = yol.split('.');
@@ -397,6 +371,7 @@ function yolYaz(o, yol, deger) {
 
 const BOLUMLER = [
   { k: 'degerlendirme', ad: 'Değerlendirme', tip: 'yazi' },
+  { k: 'hastaliklar', ad: 'Danışanın hastalığı', tip: 'kalem', katalog: 'hastalik', uzun: true, bos: 'Danışan hastalık belirtmedi.' },
   { k: 'beslenme', ad: 'Beslenme analizi', tip: 'beslenme' },
   { k: 'duzen', ad: 'Beslenme düzeni', tip: 'duzen' },
   { k: 'urunler', ad: 'Ürünler', tip: 'kalem', katalog: 'urun' },
@@ -416,13 +391,15 @@ function listeEd(yol, dizi, yerTutucu) {
   </ul>
   <button type="button" class="uz-ekle" data-ekle="${yol}" data-tip="metin">${IKON.arti}Ekle</button>`;
 }
-function kalemEd(yol, dizi, katalog) {
+function kalemEd(yol, dizi, { katalog, uzun, bos = 'Henüz eklenmedi.' }) {
   return `<ul class="uz-liste uz-kalemler" data-liste="${yol}">${dizi.map((x, i) => `
     <li><input data-yol="${yol}.${i}.ad" value="${esc(x.ad)}" placeholder="Ad" aria-label="Ad ${i + 1}">
-      <input data-yol="${yol}.${i}.kullanim" value="${esc(x.kullanim)}" placeholder="Kullanım, miktar, süre" aria-label="Kullanım ${i + 1}">
+      ${uzun
+        ? `<textarea data-yol="${yol}.${i}.kullanim" rows="3" placeholder="Bu hastalıkta ne yapması gerektiğini yaz" aria-label="Öneri ${i + 1}">${esc(x.kullanim)}</textarea>`
+        : `<input data-yol="${yol}.${i}.kullanim" value="${esc(x.kullanim)}" placeholder="Kullanım, miktar, süre" aria-label="Kullanım ${i + 1}">`}
       <button type="button" class="uz-kaldir" data-sil="${yol}" data-i="${i}" aria-label="Kaldır">${IKON.carpi}</button></li>`).join('')}
   </ul>
-  ${dizi.length ? '' : '<p class="uz-soluk uz-bos-satir">Henüz eklenmedi.</p>'}
+  ${dizi.length ? '' : `<p class="uz-soluk uz-bos-satir">${bos}</p>`}
   <div class="uz-ekle-satir">
     <button type="button" class="uz-ekle" data-ekle="${yol}" data-tip="kalem">${IKON.arti}Boş satır</button>
     <button type="button" class="uz-ekle" data-katalog="${katalog}" data-hedef="${yol}">${IKON.kitap}Katalogdan ekle</button>
@@ -431,7 +408,7 @@ function kalemEd(yol, dizi, katalog) {
 function bolumGovde(bl, plan) {
   if (bl.tip === 'yazi') return `<textarea data-yol="${bl.k}" rows="${bl.k === 'not' ? 4 : 3}" placeholder="${bl.ipucu || ''}">${esc(plan[bl.k])}</textarea>`;
   if (bl.tip === 'liste') return listeEd(bl.k, plan[bl.k], bl.k === 'spor' ? 'Aktivite' : 'Kural');
-  if (bl.tip === 'kalem') return kalemEd(bl.k, plan[bl.k], bl.katalog);
+  if (bl.tip === 'kalem') return kalemEd(bl.k, plan[bl.k], bl);
   if (bl.tip === 'duzen') return `<div class="uz-duzen">${ogunler.map(([k, ad]) => `<label><span>${ad}</span><textarea data-yol="duzen.${k}" rows="2">${esc(plan.duzen[k])}</textarea></label>`).join('')}</div>`;
   if (bl.tip === 'uyku') return `<div class="uz-saatler">
       <label><span>Yatış</span><input type="time" data-yol="uyku.yat" value="${esc(plan.uyku.yat)}"></label>
@@ -459,6 +436,7 @@ async function detay(id) {
   if (!b) return pano();
   if (!b.r) return bildirim('Bu başvurunun cevapları okunamadı.');
   let plan = oku(UZ.plan(id), null) || varsayilanPlan(b);
+  plan.hastaliklar ??= hastalikSatirlari(b); // 1.0.3 öncesinde kaydedilen planlarda yok
   const r = b.r, m = MIZAC[r.ilk];
   if (b.durum === 'yeni') { api(`basvurular?id=eq.${id}`, { method: 'PATCH', govde: { durum: 'incelendi' }, prefer: 'return=minimal' }).then(() => { b.durum = 'incelendi'; }).catch(() => {}); }
   adimEl.textContent = 'Analiz';
@@ -482,6 +460,7 @@ async function detay(id) {
             <dl class="uz-kisi">
               <div><dt>E-posta</dt><dd>${esc(b.eposta)}</dd></div>
               ${b.telefon ? `<div><dt>Telefon</dt><dd>${esc(b.telefon)}</dd></div>` : ''}
+              <div><dt>Hastalık</dt><dd>${b.hastalik ? esc(hastalikAdlari(b.hastalik).join('; ') || 'Yok') : 'Sorulmadı'}</dd></div>
               <div><dt>Şehir</dt><dd>${esc(b.sehir)}</dd></div>
               <div><dt>Yaş</dt><dd>${b.yas}${b.veli_onay ? ' · veli onaylı' : ''}</dd></div>
             </dl>
@@ -591,6 +570,7 @@ async function detay(id) {
 function katalog() {
   let k = oku(UZ.katalog, null);
   if (!k) { k = JSON.parse(JSON.stringify(KATALOG_TOHUM)); yaz(UZ.katalog, k); }
+  k.hastalik ??= JSON.parse(JSON.stringify(KATALOG_TOHUM.hastalik)); // 1.0.3 öncesindeki katalogda yok
   return k;
 }
 function katalogSecici(btn, mizac, sec) {
@@ -636,12 +616,15 @@ function katalogEkrani(tur = 'urun') {
           <ul class="uz-katalog-liste" id="uz-kat-liste">${kartlar()}</ul>
         </section>
         <form class="uz-kutu uz-kat-form" id="uz-kat-form" novalidate>
-          <h3>${KATALOG_TUR[tur].slice(0, -3)} ekle</h3>
+          <h3>${KATALOG_TUR[tur].slice(0, -3)} ${tur === 'hastalik' ? 'önerisi ' : ''}ekle</h3>
           <div class="uz-iki">
-            <label class="uz-alan"><span>Ad</span><input name="ad" maxlength="60" required></label>
-            <label class="uz-alan"><span>Kullanım</span><input name="kullanim" maxlength="120" placeholder="Miktar, süre, nasıl"></label>
+            <label class="uz-alan"><span>Ad</span><input name="ad" maxlength="60" required ${tur === 'hastalik' ? 'list="uz-hastaliklar"' : ''}></label>
+            ${tur === 'hastalik'
+              ? `<label class="uz-alan"><span>Ne yapması gerekir</span><textarea name="kullanim" rows="4" maxlength="1000"></textarea></label>
+                <datalist id="uz-hastaliklar">${HASTALIKLAR.map((x) => `<option value="${x.ad}">`).join('')}</datalist>`
+              : '<label class="uz-alan"><span>Kullanım</span><input name="kullanim" maxlength="120" placeholder="Miktar, süre, nasıl"></label>'}
           </div>
-          <fieldset class="uz-mizac-sec"><legend>Önerildiği mizaçlar</legend>
+          <fieldset class="uz-mizac-sec" ${tur === 'hastalik' ? 'hidden' : ''}><legend>Önerildiği mizaçlar</legend>
             ${SIRA.map((m) => `<label><input type="checkbox" name="mizac" value="${m}"><span><i style="background:${renk(m)}"></i>${MIZAC[m].ad}</span></label>`).join('')}
           </fieldset>
           <p class="uz-hata" role="alert"></p>
@@ -700,6 +683,7 @@ function uzmanRaporDoldur(b, plan) {
       <div class="cark">${cark(r.yuzde)}</div>
     </div>
     <div class="cubuklar">${cubuklar(r)}</div>
+    ${tablo('Hastalığına göre öneriler', plan.hastaliklar.filter((x) => x.kullanim.trim()))}
     <div class="plan" style="--pc:${renk(r.galebe || r.ilk)}">
       <div class="plan-ust"><span class="etiket">Beslenme analizi${r.galebe ? ` · ${MIZAC[r.galebe].hilt} galebesi` : ''}</span><p>${esc(plan.ilke)}</p></div>
       <div class="plan-govde">

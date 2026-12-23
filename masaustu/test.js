@@ -25,4 +25,15 @@ assert.strictEqual(r.galebe, 's');
 let n = 0, ek = false;
 oyna(a => { if (a.t === 'ek') ek = true; return a.t === 'ne' || a.t === 'yas' ? 0 : n++ % 2; });
 assert.ok(ek, 'eşitlik bozucu bekleniyordu');
+
+// Hastalık seçimi ad listesine çevrilir.
+const fs = require('fs');
+const H = require('./src/hastalik.js');
+assert.deepStrictEqual(H.hastalikAdlari({ k: ['karaciger'], diger: 'Gut' }), ['Karaciğer', 'Gut']);
+assert.deepStrictEqual(H.hastalikAdlari(H.HASTALIK_YOK()), []);
+assert.deepStrictEqual(H.hastalikAdlari(null), []); // eski başvurularda soru yok
+
+// Sitenin ve uygulamanın ortak dosyaları aynı kalmalı.
+['data.js', 'scoring.js', 'hastalik.js'].forEach((d) =>
+  assert.strictEqual(fs.readFileSync(`${__dirname}/src/${d}`, 'utf8'), fs.readFileSync(`${__dirname}/../assets/${d}`, 'utf8'), `${d} kopyaları farklı`));
 console.log('tamam', r);

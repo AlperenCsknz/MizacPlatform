@@ -2,13 +2,13 @@ const sahne = document.getElementById('sahne');
 const geriBtn = document.getElementById('geri');
 const adimEl = document.getElementById('adim');
 const izEl = document.getElementById('iz');
-const kvkkDlg = document.getElementById('kvkk');
 const E = 'cubic-bezier(0.16, 1, 0.3, 1)'; // uzun, yumuşak yavaşlama
 const azHareket = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let ekran = 'giris';
 let kisi = null;      // form bilgileri
 let cevaplar = null;  // ilk eleman yaş dönemi (formdaki yaştan), sonrası test cevapları
+let hastalik = null;  // { k: [...], diger } — hastalik.js
 let oturum = null;
 let kilit = false;
 
@@ -107,7 +107,7 @@ function cark() {
 
 // ---------- 1. Giriş ----------
 function giris() {
-  ekran = 'giris'; kisi = null; cevaplar = null; oturum = null;
+  ekran = 'giris'; kisi = null; cevaplar = null; hastalik = null; oturum = null;
   cubukGuncelle(null);
   degistir(`
     <div class="giris">
@@ -132,20 +132,30 @@ function giris() {
 const ALANLAR = {
   ad: { kontrol: (v) => /^\S{2,}(\s+\S+)+$/.test(v.trim()) && v.trim().length <= 80, hata: 'Adını ve soyadını yaz.' },
   eposta: { kontrol: (v) => /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(v.trim()) && v.length <= 120, hata: 'Geçerli bir e-posta adresi yaz, örneğin ad@ornek.com.' },
-  telefon: { kontrol: (v) => !v.trim() || /^0?5\d{9}$/.test(v.replace(/[\s()-]/g, '').replace(/^\+90/, '')), hata: 'Numarayı 05xx xxx xx xx biçiminde yaz ya da boş bırak.' },
   sehir: { kontrol: (v) => v.trim().length >= 2 && v.trim().length <= 40, hata: 'Yaşadığın şehri yaz.' },
   yas: { kontrol: (v) => /^\d{1,3}$/.test(v) && +v >= 10 && +v <= 110, hata: 'Yaşını 10 ile 110 arasında bir sayı olarak yaz.' }
 };
 const ILLER = 'Adana Adıyaman Afyonkarahisar Ağrı Aksaray Amasya Ankara Antalya Ardahan Artvin Aydın Balıkesir Bartın Batman Bayburt Bilecik Bingöl Bitlis Bolu Burdur Bursa Çanakkale Çankırı Çorum Denizli Diyarbakır Düzce Edirne Elazığ Erzincan Erzurum Eskişehir Gaziantep Giresun Gümüşhane Hakkâri Hatay Iğdır Isparta İstanbul İzmir Kahramanmaraş Karabük Karaman Kars Kastamonu Kayseri Kilis Kırıkkale Kırklareli Kırşehir Kocaeli Konya Kütahya Malatya Manisa Mardin Mersin Muğla Muş Nevşehir Niğde Ordu Osmaniye Rize Sakarya Samsun Şanlıurfa Siirt Sinop Şırnak Sivas Tekirdağ Tokat Trabzon Tunceli Uşak Van Yalova Yozgat Zonguldak'.split(' ');
 
-function alan(id, etiket, tip, ek = '', ipucu = '') {
+function alan(id, etiket, tip, ek = '') {
   const v = kisi?.[id] ?? '';
   return `<div class="alan" data-sira>
-    <label for="f-${id}">${etiket}${ipucu ? ` <span class="istege">${ipucu}</span>` : ''}</label>
+    <label for="f-${id}">${etiket}</label>
     <input id="f-${id}" name="${id}" type="${tip}" value="${esc(v)}" ${ek} aria-describedby="h-${id}">
     <p class="hata" id="h-${id}" role="alert"></p>
   </div>`;
 }
+
+// İkisi de zorunlu; biri işaretlenmeden sorulara geçilmez.
+const ONAYLAR = {
+  kvkk: 'Devam etmek için aydınlatma metnini okuyup işaretle.',
+  saglik: 'Hastalık ve test cevapların rızan olmadan işlenemez. Devam etmek için işaretle.'
+};
+const onayKutu = (id, metin) => `<label class="onay-kutu">
+            <input type="checkbox" id="f-${id}" ${kisi?.kvkk ? 'checked' : ''} aria-describedby="h-${id}">
+            <span>${metin}</span>
+          </label>
+          <p class="hata" id="h-${id}" role="alert"></p>`;
 
 function formGoster() {
   ekran = 'form';
@@ -161,17 +171,21 @@ function formGoster() {
         ${alan('ad', 'Ad soyad', 'text', 'autocomplete="name" maxlength="80"')}
         ${alan('eposta', 'E-posta', 'email', 'autocomplete="email" inputmode="email" maxlength="120"')}
         <div class="ikili-alan">
-          ${alan('telefon', 'Cep telefonu', 'tel', 'autocomplete="tel" inputmode="tel" maxlength="20" placeholder="05xx xxx xx xx"', 'isteğe bağlı')}
+          ${alan('sehir', 'Yaşadığın şehir', 'text', 'list="iller" autocomplete="address-level1" maxlength="40"')}
           ${alan('yas', 'Yaş', 'text', 'inputmode="numeric" maxlength="3"')}
         </div>
-        ${alan('sehir', 'Yaşadığın şehir', 'text', 'list="iller" autocomplete="address-level1" maxlength="40"')}
         <datalist id="iller">${ILLER.map((i) => `<option value="${i}">`).join('')}</datalist>
         <input class="bal" name="web" tabindex="-1" autocomplete="off" aria-hidden="true">
-        <label class="onay-kutu" data-sira>
-          <input type="checkbox" id="f-kvkk" ${kisi?.kvkk ? 'checked' : ''}>
-          <span><button type="button" class="metin-btn" id="kvkk-ac">KVKK Aydınlatma Metni</button>'ni okudum; sağlıkla ilgili cevaplarım dahil kişisel verilerimin bu kapsamda işlenmesine ve yurt dışındaki sunucuda saklanmasına açık rıza veriyorum.</span>
-        </label>
-        <p class="hata" id="h-kvkk" role="alert"></p>
+        <section class="bilgi" data-sira aria-labelledby="bilgi-baslik">
+          <h3 id="bilgi-baslik">Aydınlatma metni</h3>
+          <div class="bilgi-metin" tabindex="0" role="region" aria-labelledby="bilgi-baslik">${kvkkMetni()}</div>
+          ${onayKutu('kvkk', 'Aydınlatma metnini okudum ve anladım.')}
+        </section>
+        <section class="bilgi" data-sira aria-labelledby="riza-baslik">
+          <h3 id="riza-baslik">Açık rıza</h3>
+          ${rizaMetni()}
+          ${onayKutu('saglik', 'Belirttiğim hastalıkların ve test cevaplarımın, planımın hazırlanması için işlenmesine açık rıza veriyorum.')}
+        </section>
         <label class="onay-kutu" id="veli" data-sira ${kisi && +kisi.yas < 18 ? '' : 'hidden'}>
           <input type="checkbox" id="f-veli" ${kisi?.veli ? 'checked' : ''}>
           <span>18 yaşından küçüğüm ve bu teste velimin onayıyla katılıyorum.</span>
@@ -211,60 +225,63 @@ function formBagla(el) {
       if (kucuk && !azHareket) veli.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: E });
     }
   });
-  f.querySelector('#f-kvkk').addEventListener('change', (e) => { if (e.target.checked) hataYaz('kvkk', ''); });
-  f.querySelector('#kvkk-ac').addEventListener('click', kvkkAc);
+  Object.keys(ONAYLAR).forEach((id) => f.querySelector(`#f-${id}`).addEventListener('change', (e) => { if (e.target.checked) hataYaz(id, ''); }));
 
   f.addEventListener('submit', (e) => {
     e.preventDefault();
     if (f.web.value) return; // bot doldurdu
     let ilk = null;
     Object.keys(ALANLAR).forEach((id) => { if (!denetle(id) && !ilk) ilk = id; });
-    const kvkk = f.querySelector('#f-kvkk').checked;
-    hataYaz('kvkk', kvkk ? '' : 'Devam etmek için aydınlatma metnini onaylaman gerekiyor.');
+    const eksik = Object.keys(ONAYLAR).filter((id) => {
+      const tamam = f.querySelector(`#f-${id}`).checked;
+      hataYaz(id, tamam ? '' : ONAYLAR[id]);
+      return !tamam;
+    });
     const yas = +f.querySelector('#f-yas').value;
     const veliOk = !ALANLAR.yas.kontrol(String(yas)) || yas >= 18 || f.querySelector('#f-veli').checked;
     hataYaz('veli', veliOk ? '' : '18 yaşından küçüksen veli onayı gerekir.');
     if (ilk) { f.querySelector(`#f-${ilk}`).focus(); return; }
-    if (!kvkk || !veliOk) return;
-    const tel = f.querySelector('#f-telefon').value.replace(/[\s()-]/g, '').replace(/^\+90/, '');
+    if (eksik.length) { f.querySelector(`#f-${eksik[0]}`).focus(); return; }
+    if (!veliOk) { f.querySelector('#f-veli').focus(); return; }
     kisi = {
       ad: f.querySelector('#f-ad').value.trim().replace(/\s+/g, ' '),
       eposta: f.querySelector('#f-eposta').value.trim().toLowerCase(),
-      telefon: tel ? (tel.startsWith('0') ? tel : '0' + tel) : '',
       sehir: f.querySelector('#f-sehir').value.trim(),
       yas: String(yas),
-      kvkk, veli: yas < 18
+      kvkk: true, veli: yas < 18
     };
-    testBasla();
+    hastalikSor(1);
   });
 }
 
-function kvkkAc() {
-  document.getElementById('kvkk-metin').innerHTML = kvkkMetni();
-  kvkkDlg.showModal();
-  if (!azHareket) kvkkDlg.animate([{ opacity: 0, transform: 'translateY(16px) scale(0.98)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: E });
+// ---------- Hastalık sorusu (testin ilk sorusu) ----------
+function hastalikSor(yon) {
+  ekran = 'hastalik';
+  cevaplar = null;
+  cubukGuncelle(null);
+  adimYaz('Başlarken');
+  kilit = true;
+  degistir(hastalikHtml(hastalik), yon).then((el) => {
+    kilit = false;
+    hastalikBagla(el, { geri, bitti: async (s) => { hastalik = s; kilit = true; await bekle(azHareket ? 0 : 320); testBasla(); } });
+  });
 }
-kvkkDlg.addEventListener('click', async (e) => {
-  if (!e.target.closest('[data-kapat]') && e.target !== kvkkDlg) return;
-  if (!azHareket) await kvkkDlg.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(8px)' }], { duration: 180, fill: 'forwards' }).finished;
-  kvkkDlg.close();
-  kvkkDlg.getAnimations().forEach((a) => a.cancel());
-});
 
 // ---------- 3. Sorular ----------
 function yasDonemi(yas) { return yas <= 15 ? 0 : yas <= 40 ? 1 : yas <= 70 ? 2 : 3; }
 
 function testBasla() {
-  oturum = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
+  const yeni = !oturum; // geri dönüp ilerleyen aynı kişi ikinci kez sayılmasın
+  if (yeni) oturum = crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
   cevaplar = [yasDonemi(+kisi.yas)];
   ekran = 'test';
-  if (bagli()) ekle('etkinlikler', { oturum, tur: 'basladi' }).catch(() => {}); // sayaç; hata testi durdurmaz
+  if (yeni && bagli()) ekle('etkinlikler', { oturum, tur: 'basladi' }).catch(() => {}); // sayaç; hata testi durdurmaz
   ilerle(1);
 }
 
 function gecmis() { return cevaplar.map((c, i) => ({ adim: akis(cevaplar.slice(0, i)).sonraki, c })); }
 function cubukGuncelle(sonraki) {
-  geriBtn.hidden = ekran !== 'test' && ekran !== 'form';
+  geriBtn.hidden = !['form', 'hastalik', 'test'].includes(ekran);
   if (!cevaplar) { izEl.innerHTML = ''; izEl.style.width = '0'; if (ekran === 'giris') adimYaz(''); return; }
   const g = gecmis();
   const renkli = g.filter((x) => x.adim.t === 'ana' || x.adim.t === 'ek');
@@ -306,8 +323,10 @@ function ilerle(yon) {
             <kbd>${i + 1}</kbd><span>${esc(s)}</span>${TIK}
           </button>`).join('')}
       </div>
+      <div class="soru-alt" data-sira>${GERI_BTN}</div>
     </div>`, yon).then((el) => {
     kilit = false;
+    el.querySelector('[data-geri]').addEventListener('click', geri);
     el.querySelectorAll('.secenek').forEach((b) => b.addEventListener('click', (e) => sec(+b.dataset.i, e)));
   });
 }
@@ -338,8 +357,9 @@ async function sec(i, olay) {
 function geri() {
   if (kilit) return;
   if (ekran === 'form') return giris();
+  if (ekran === 'hastalik') return formGoster();
   if (ekran !== 'test') return;
-  if (cevaplar.length <= 1) { ekran = 'form'; cevaplar = null; return formGoster(); }
+  if (cevaplar.length <= 1) return hastalikSor(-1);
   cevaplar.pop();
   ilerle(-1);
 }
@@ -351,8 +371,8 @@ function tesekkur() {
   adimYaz('');
   const gonderim = bagli()
     ? ekle('basvurular', {
-        ad_soyad: kisi.ad, eposta: kisi.eposta, telefon: kisi.telefon || null, sehir: kisi.sehir,
-        yas: +kisi.yas, kvkk_onay: kisi.kvkk, veli_onay: kisi.veli, cevaplar, oturum
+        ad_soyad: kisi.ad, eposta: kisi.eposta, sehir: kisi.sehir,
+        yas: +kisi.yas, kvkk_onay: kisi.kvkk, veli_onay: kisi.veli, cevaplar, hastalik, oturum
       })
     : Promise.reject(new Error('Supabase bağlantısı ayarlanmamış (assets/config.js)'));
   const gosterildi = Date.now();
@@ -369,7 +389,6 @@ function tesekkur() {
         <span class="onay-yazi">Gönderildi</span>
       </div>
       <h1 data-sira id="tesekkur-baslik">Cevaplarınız incelenmek üzere Uzmana iletildi, Teşekkür ederiz.</h1>
-      <p class="kvkk-satir" data-sira>Kişisel bilgileriniz KVKK koşullarına uygun olarak kullanıldı, bilgilerinizi sistemimiz otomatik olarak 3 gün içerisinde silecek.</p>
       <div class="eylem" data-sira><button class="btn ikincil" id="yeniden" type="button">Yeniden Başla</button></div>
     </div>`).then((el) => {
     el.querySelector('#yeniden').addEventListener('click', giris);
@@ -431,7 +450,7 @@ function temaDegistir(e) {
 geriBtn.addEventListener('click', geri);
 document.getElementById('tema').addEventListener('click', temaDegistir);
 document.addEventListener('keydown', (e) => {
-  if (ekran !== 'test' || e.target.closest('input, textarea, dialog')) return;
+  if (ekran !== 'test' || e.target.closest('input, textarea')) return;
   if (e.key === 'Backspace') { e.preventDefault(); geri(); return; }
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= 4) sec(n - 1);

@@ -12,6 +12,7 @@ create table if not exists public.basvurular (
   kvkk_onay boolean not null check (kvkk_onay),
   veli_onay boolean not null default false,
   cevaplar jsonb not null check (jsonb_typeof(cevaplar) = 'array' and jsonb_array_length(cevaplar) between 10 and 40),
+  hastalik jsonb check (hastalik is null or (jsonb_typeof(hastalik) = 'object' and char_length(hastalik::text) <= 600)), -- { k: [...], diger }; null: soru eklenmeden önceki başvuru
   oturum uuid,
   durum text not null default 'yeni' check (durum in ('yeni', 'incelendi', 'cikti')),
   pdf_alindi_at timestamptz

@@ -33,16 +33,17 @@ body[data-mod="uzman"] { user-select: text; }
 /* Giriş */
 .uz-giris { max-width: 480px; }
 .uz-alanlar { display: grid; gap: 16px; margin-top: 24px; }
-.uz-alan { display: grid; gap: 6px; }
+.uz-alan { display: grid; gap: 6px; align-content: start; }
 .uz-alan > span, .uz-alt-baslik { font-size: 13px; font-weight: 500; color: var(--metin-2); }
-.uz-alan input, .uz-bolum input, .uz-bolum textarea {
+.uz-alan input, .uz-alan textarea, .uz-bolum input, .uz-bolum textarea {
   width: 100%; font: inherit; font-size: 14px; color: var(--metin);
   background: var(--bg); border: 1px solid var(--cizgi); border-radius: 10px;
   padding: 10px 12px; transition: border-color var(--hizli) var(--e), background-color var(--hizli) var(--e);
 }
 .uz-alan input { height: 44px; background: var(--yuzey); border-color: var(--cizgi-2); font-size: 15px; }
-.uz-bolum textarea { resize: vertical; line-height: 1.5; }
-.uz-alan input:focus, .uz-bolum input:focus, .uz-bolum textarea:focus { outline: none; border-color: var(--murekkep); background: var(--yuzey); }
+.uz-bolum textarea, .uz-alan textarea { resize: vertical; line-height: 1.5; }
+.uz-alan textarea { background: var(--yuzey); border-color: var(--cizgi-2); font-size: 15px; }
+.uz-alan input:focus, .uz-alan textarea:focus, .uz-bolum input:focus, .uz-bolum textarea:focus { outline: none; border-color: var(--murekkep); background: var(--yuzey); }
 .uz-baglanti { border: 1px solid var(--cizgi); border-radius: 12px; padding: 12px 16px; }
 .uz-baglanti summary { cursor: pointer; font-size: 14px; font-weight: 500; display: flex; gap: 8px; align-items: baseline; }
 .uz-baglanti[open] summary { margin-bottom: 12px; }
@@ -77,7 +78,6 @@ body[data-mod="uzman"] { user-select: text; }
 .uz-lejant i { width: 10px; height: 10px; border-radius: 3px; }
 :root[data-tema="koyu"] .uz-c1 { fill: #3A3733; }
 
-.uz-uyari { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 12px 12px 20px; border-radius: 14px; border: 1px solid color-mix(in srgb, var(--hata) 35%, transparent); background: color-mix(in srgb, var(--hata) 7%, var(--yuzey)); font-size: 14px; margin-bottom: 16px; }
 
 /* Tablo */
 .uz-arac { display: flex; gap: 8px; align-items: center; }
@@ -101,7 +101,6 @@ body[data-mod="uzman"] { user-select: text; }
 .uz-durum { font-size: 12px; font-weight: 500; padding: 3px 10px; border-radius: 6px; background: var(--yuzey-2); color: var(--metin-2); white-space: nowrap; }
 .uz-durum[data-d="yeni"] { background: var(--murekkep); color: var(--murekkep-ust); }
 .uz-durum[data-d="cikti"] { background: color-mix(in srgb, var(--basari) 14%, var(--yuzey)); color: var(--basari); }
-.uz-gecti { color: var(--hata); font-weight: 500; }
 .uz-bos { text-align: center; padding: 40px 16px; list-style: none; }
 .uz-bos h4 { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
 .uz-bos p { font-size: 13px; color: var(--metin-3); }

@@ -75,6 +75,10 @@ const KATALOG_TOHUM = {
     { ad: 'Zencefilli bal', kullanim: 'Sabah aç karnına', mizac: ['b'] },
     { ad: 'İncir ve zeytinyağı', kullanim: 'Sabah aç karnına', mizac: ['v'] },
     { ad: 'Arpa suyu', kullanim: 'Gün içinde', mizac: ['s'] }
+  ],
+  // ad, testteki hastalık adıyla aynı olursa öneri danışanın planına kendiliğinden gelir (hastalik.js).
+  hastalik: [
+    { ad: 'Karaciğer', kullanim: 'Sıcak ve kuru gıdalardan tamamen uzak dur.', mizac: [] }
   ]
 };
-const KATALOG_TUR = { urun: 'Ürünler', yag: 'Yağlar', kur: 'Kürler' };
+const KATALOG_TUR = { urun: 'Ürünler', yag: 'Yağlar', kur: 'Kürler', hastalik: 'Hastalıklar' };
