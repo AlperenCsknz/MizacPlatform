@@ -30,7 +30,7 @@ async function ekle(tablo, veri) {
     },
     body: JSON.stringify(veri)
   });
-  if (!r.ok) throw new Error(`${tablo}: ${r.status}`);
+  if (!r.ok) throw Object.assign(new Error(`${tablo}: ${r.status}`), { durum: r.status });
 }
 
 // ---------- Ses: kullanıcı ilk dokunduğunda yüklenir, onayda çalar ----------
@@ -394,7 +394,7 @@ function tesekkur() {
     el.querySelector('#yeniden').addEventListener('click', giris);
     gonderim
       .then(async () => { ekle('etkinlikler', { oturum, tur: 'gonderildi' }).catch(() => {}); await bekle(Math.max(0, 2200 - (Date.now() - gosterildi))); onayla(el); })
-      .catch(async (h) => { console.warn(h); await bekle(Math.max(0, 900 - (Date.now() - gosterildi))); hataGoster(el); });
+      .catch(async (h) => { console.warn(h); await bekle(Math.max(0, 900 - (Date.now() - gosterildi))); hataGoster(el, h.durum === 429); });
   });
 }
 
@@ -416,12 +416,14 @@ function onayla(el) {
   yazi.animate([{ opacity: 0, transform: 'translateX(-8px)', filter: 'blur(4px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 520, delay: 720, easing: E, fill: 'both' });
 }
 
-function hataGoster(el) {
+function hataGoster(el, sinir) { // sinir: veritabanındaki saatlik gönderim sınırı doldu
   const o = el.querySelector('#onay');
   if (!o) return;
   o.dataset.durum = 'hata';
   o.querySelector('.onay-yazi').textContent = 'Gönderilemedi';
-  el.querySelector('#tesekkur-baslik').textContent = 'Cevapların gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.';
+  el.querySelector('#tesekkur-baslik').textContent = sinir
+    ? 'Bu internet bağlantısından kısa sürede çok fazla test gönderildi. Bu sayfayı kapatmadan bir saat sonra tekrar dene.'
+    : 'Cevapların gönderilemedi. İnternet bağlantını kontrol edip tekrar dene.';
   const eylem = el.querySelector('.eylem');
   if (!eylem.querySelector('#tekrar')) {
     eylem.insertAdjacentHTML('afterbegin', '<button class="btn" id="tekrar" type="button">Tekrar dene</button>');

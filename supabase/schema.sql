@@ -72,3 +72,59 @@ create policy "uzman sayaci siler" on public.etkinlikler for delete to authentic
 
 drop policy if exists "uzman kendini gorur" on public.uzmanlar;
 create policy "uzman kendini gorur" on public.uzmanlar for select to authenticated using (user_id = (select auth.uid()));
+
+-- Hız sınırı: aynı internet adresinden saatte en çok 10 başvuru ve 40 sayaç kaydı. Uzman hesabı muaftır.
+-- Adresin kendisi değil, gizli anahtarla karılmış özeti tutulur ve yaklaşık bir saat sonra silinir.
+-- shortcut: sınır adres başınadır, çok sayıda farklı adresten gelen botu durdurmaz; öyle bir saldırı olursa Turnstile eklenmeli.
+create extension if not exists pg_cron;
+create schema if not exists private;
+revoke all on schema private from public, anon, authenticated;
+
+create table if not exists private.gonderim_anahtari (
+  tek boolean primary key default true check (tek),
+  anahtar text not null default gen_random_uuid()::text || gen_random_uuid()::text
+);
+insert into private.gonderim_anahtari default values on conflict do nothing;
+
+create table if not exists private.gonderim_izleri (
+  iz text not null,
+  tablo text not null,
+  created_at timestamptz not null default now()
+);
+create index if not exists gonderim_izleri_ara on private.gonderim_izleri (iz, tablo, created_at);
+alter table private.gonderim_anahtari enable row level security;
+alter table private.gonderim_izleri enable row level security;
+revoke all on private.gonderim_anahtari, private.gonderim_izleri from public, anon, authenticated;
+
+create or replace function private.hiz_siniri() returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare
+  basliklar json := nullif(current_setting('request.headers', true), '')::json;
+  adres text := trim(coalesce(basliklar->>'cf-connecting-ip', split_part(basliklar->>'x-forwarded-for', ',', 1), ''));
+  ozet text;
+begin
+  if public.uzman_mi() then return new; end if;
+  -- Bir IPv6 bağlantısı /64'lük bir blok kullanır; blok tek adres sayılır.
+  if adres like '%:%' then adres := host(network(set_masklen(adres::inet, 64))); end if;
+  select encode(sha256(convert_to(anahtar || adres, 'UTF8')), 'hex') into ozet from private.gonderim_anahtari;
+  -- Aynı anda gelen istekler sırayla sayılsın.
+  perform pg_advisory_xact_lock(hashtextextended(ozet || tg_table_name, 0));
+  if (select count(*) from private.gonderim_izleri
+      where iz = ozet and tablo = tg_table_name and created_at > now() - interval '1 hour') >= tg_argv[0]::int then
+    raise sqlstate 'PGRST' using
+      message = json_build_object('code', 'hiz_siniri', 'message', 'Çok fazla gönderim')::text,
+      detail = json_build_object('status', 429, 'headers', json_build_object('Retry-After', '3600'))::text;
+  end if;
+  insert into private.gonderim_izleri (iz, tablo) values (ozet, tg_table_name);
+  return new;
+end $$;
+revoke execute on function private.hiz_siniri() from public, anon, authenticated;
+
+create or replace trigger hiz_siniri before insert on public.basvurular
+  for each row when (current_user in ('anon', 'authenticated')) execute function private.hiz_siniri('10');
+create or replace trigger hiz_siniri before insert on public.etkinlikler
+  for each row when (current_user in ('anon', 'authenticated')) execute function private.hiz_siniri('40');
+
+select cron.schedule('gonderim-izlerini-sil', '*/5 * * * *',
+  $$delete from private.gonderim_izleri where created_at < now() - interval '1 hour'$$);

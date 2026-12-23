@@ -13,6 +13,7 @@ const kvkkMetni = () => `
       <li><b>Ad soyad, e-posta, yaş, şehir:</b> istediğiniz kişisel planı hazırlamak ve size e-postayla ulaştırmak için. Hukuki sebep, talep ettiğiniz hizmetin kurulması ve yerine getirilmesidir (KVKK md. 5/2-c).</li>
       <li><b>Belirttiğiniz hastalıklar ve test cevaplarınız</b> (beden yapısı, uyku, hazım, ruh hâli gibi): uzmanın mizacınızı değerlendirmesi ve önerilerini hastalığınıza göre yazması için. Bunlar sağlık verisi, yani özel nitelikli veridir ve yalnızca açık rızanızla işlenir (KVKK md. 6/3-a).</li>
       <li><b>Test sayacı:</b> testin başladığını ve gönderildiğini gösteren, ad, e-posta ya da cevap içermeyen bir kayıt. Hukuki sebep, sitenin çalıştığını izlemeye yönelik meşru menfaattir (KVKK md. 5/2-f).</li>
+      <li><b>İnternet adresinizin şifrelenmiş izi:</b> sahte ve otomatik gönderimleri sınırlamak için yaklaşık bir saat tutulur, sonra silinir. Adresinizin kendisi bu kayda yazılmaz. Hukuki sebep, siteyi kötüye kullanıma karşı korumaya yönelik meşru menfaattir (KVKK md. 5/2-f).</li>
     </ul>
 
     <h4>Nasıl topluyoruz, kimler görüyor</h4>
